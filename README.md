@@ -1,152 +1,106 @@
-# Roboregos-team
+# Robot autónomo para Candidates 2024 (RoBorregos)
 
-1. Descripción del Proyecto
+Código completo de un robot autónomo para la competencia **Candidates 2024** del equipo RoBorregos
+(Tecnológico de Monterrey). El robot resuelve tres pistas y un sube y baja, y cumple con las reglas de
+checkpoints y *lack of progress*:
 
-Este proyecto es un robot autónomo desarrollado para la competencia "Candidates 2024" del equipo RoBorregos. El robot debe completar una serie de desafíos en tres pistas diferentes (Pista A, B y C), además de cruzar una rampa tipo sube y baja. Cada pista implica distintos sensores y lógicas de programación para seguir líneas, detectar colores, evitar obstáculos y completar objetivos específicos.
+| Pista | Reto | Cómo lo resuelve |
+|---|---|---|
+| **A** (3 × 3 u) | Llevar la pelota azul del checkpoint verde al rojo | Barrido de 360° con ultrasónico, confirmación del color, gripper con servo, avance hasta el rojo y entrega con más del 50 % de la pelota sobre la línea (bonus) |
+| **B** (5 × 4 u) | Seguir la línea negra | Sensor QTR-8A calibrado automáticamente, PD sobre la posición de la línea, cruces según el patrón del capitán, recuperación si pierde la línea |
+| **C** (5 × 3 u) | Laberinto de colores | Exploración en profundidad casilla por casilla (giros por giroscopio y avances por encoders), mapa de paredes, salida inmediata de las casillas negras, conteo de amarillo, morado y rosa, regreso al color que aparece 5 veces (bonus) y camino más corto (BFS) al checkpoint rojo |
+| **Sube y baja** (3 u, 22° ± 2°) | Cruzar la rampa | Rumbo fijo con giroscopio y centrado con los ultrasónicos laterales; al llegar al centro, un PD sobre la inclinación lo mantiene nivelado 5 s (bonus) |
 
-2. Requisitos del Sistema
-Hardware Utilizado
+**Lack of progress:** se activa con el botón LOP, con una `l` por Serial o solo, cuando el robot se atora (los
+motores están encendidos y los encoders no avanzan). El robot se detiene, espera a que lo regresen al
+último checkpoint y repite la pista desde ahí. En la pista C conserva el mapa aprendido.
 
-    Arduino Uno (o similar)
-    Motores DC con encoders
-    Encoders rotativos para redundancia en control de movimiento
-    Sensor ultrasónico (para detección de distancias y obstáculos)
-    Sensor de color (para detección de colores específicos en Pista A y C)
-    Sensor de línea infrarrojo (para seguimiento de línea en Pista B)
-    Giroscopio de 3 ejes (para estabilización en el sube y baja)
-    Gripper o mecanismo de agarre (para la pelota en Pista A)
+## Modos
 
+Se eligen con el botón **MODE** (el LED parpadea *n + 1* veces) o escribiendo el número en el Monitor Serie
+(115200 baudios). Se arrancan con **START** o con `s`.
 
-   Software Utilizado/ Librerias
+| # | Modo |
+|---|---|
+| 0 | Recorrido completo: A → B → C → sube y baja, con un checkpoint en cada pista |
+| 1 | Solo la pista A |
+| 2 | Solo la pista B |
+| 3 | Solo la pista C |
+| 4 | Solo el sube y baja |
+| 5 | Calibración: colores (se guardan en la EEPROM), línea, giroscopio, encoders y prueba de giros |
+| 6 | Prueba de sensores: imprime todos los sensores dos veces por segundo |
 
-    Arduino IDE: Para cargar los códigos en el microcontrolador.
-    Librerías Arduino:
-        Encoder.h: Para manejar los encoders de los motores.
-        Ultrasonic.h: Para controlar el sensor ultrasónico.
-        Adafruit_TCS34725.h: Para el sensor de color.
-        MPU6050.h: Para el giroscopio de 3 ejes.
+## Hardware
 
-   candidates2024-robot/
-    │
-   
-    ├── TrackA.ino          # Código para la Pista A (Desafío de la Pelota)
-   
-    ├── TrackB.ino          # Código para la Pista B (Seguimiento de Línea)
-   
-    ├── TrackC.ino          # Código para la Pista C (Laberinto)
-   
-    ├── Seesaw.ino          # Código para el sube y baja
-   
-    ├── main.ino            # Código principal que coordina las pistas y el sube y baja
+**Arduino Mega 2560.** El primer borrador usaba un Uno, pero al Uno no le alcanzan los pines ni la memoria
+para 4 encoders, 4 ultrasónicos, el QTR-8A y el I2C.
 
-README - Competencia "Candidates 2024" - Proyecto de Robot Autónomo
-1. Descripción del Proyecto
+| Componente | Conexión (ver `Candidates2024/config.h`) |
+|---|---|
+| 4 motores DC con 2 L298N (tracción diferencial) | PWM 4–7, dirección 22–29 |
+| 4 encoders de motor | Canal A en las interrupciones 2, 3, 18 y 19; canal B en 30–33 |
+| 4 HC-SR04 (frontal, izquierdo, derecho y uno dentro del gripper) | 34–41 |
+| QTR-8A (8 sensores de línea) | A0–A7, emisor en 42 |
+| 2 TCS34725 (uno al piso y otro a la pelota) | I2C a través de un multiplexor TCA9548A (0x70), canales 0 y 1, porque los dos tienen la misma dirección |
+| MPU6050 | I2C (0x68) |
+| Servo del gripper | 9 |
+| LED de señal, botones MODE / START / LOP | 43, 47, 48 y 49 (los botones con `INPUT_PULLUP`) |
 
-Este proyecto es un robot autónomo desarrollado para la competencia "Candidates 2024" del equipo RoBorregos. El robot debe completar una serie de desafíos en tres pistas diferentes (Pista A, B y C), además de cruzar una rampa tipo sube y baja. Cada pista implica distintos sensores y lógicas de programación para seguir líneas, detectar colores, evitar obstáculos y completar objetivos específicos.
-2. Requisitos del Sistema
-Hardware Utilizado
+## Librerías (desde el Gestor de Librerías del Arduino IDE)
 
-    Arduino Uno (o similar)
-    Motores DC con encoders
-    Encoders rotativos para redundancia en control de movimiento
-    Sensor ultrasónico (para detección de distancias y obstáculos)
-    Sensor de color (para detección de colores específicos en Pista A y C)
-    Sensor de línea infrarrojo (para seguimiento de línea en Pista B)
-    Giroscopio de 3 ejes (para estabilización en el sube y baja)
-    Gripper o mecanismo de agarre (para la pelota en Pista A)
+- `Encoder` (Paul Stoffregen)
+- `QTRSensors` (Pololu, versión 4)
+- `Adafruit TCS34725`
+- `MPU6050` (Electronic Cats, incluye I2Cdev)
+- `Servo`, `Wire` y `EEPROM` (vienen con el IDE)
 
-Software Utilizado
+## Uso
 
-    Arduino IDE: Para cargar los códigos en el microcontrolador.
-    Librerías Arduino:
-        Encoder.h: Para manejar los encoders de los motores.
-        Ultrasonic.h: Para controlar el sensor ultrasónico.
-        Adafruit_TCS34725.h: Para el sensor de color.
-        MPU6050.h: Para el giroscopio de 3 ejes.
+1. Abre `Candidates2024/Candidates2024.ino` en el Arduino IDE. Las demás pestañas se abren solas.
+2. Elige la placa **Arduino Mega 2560** y sube el programa.
+3. Ajusta las constantes marcadas con `AJUSTAR` en `config.h`:
+   - las cuentas por cm (`COUNTS_PER_CM`)
+   - la posición inicial de la pista C
+   - el patrón de la pista B
+   - los signos del IMU
+4. Corre el **modo 5** una vez para calibrar los colores en la pista real y el **modo 6** para revisar los sensores.
 
-3. Instrucciones de Instalación
+## Estructura
 
-    Clonar el Repositorio: Clona este repositorio en tu entorno local:
+```
+Candidates2024/
+  Candidates2024.ino  programa principal: modos, checkpoints y lack of progress
+  config.h            pines, medidas de la pista, velocidades y ganancias
+  Motors.ino          motores, encoders, avance recto con giroscopio, giros y detector de atasco
+  Sensors.ino         ultrasónicos, QTR-8A, sensores de color (vecino más cercano) e IMU (filtro complementario)
+  TrackA.ino          pista A: pelota azul
+  TrackB.ino          pista B: seguidor de línea
+  TrackC.ino          pista C: laberinto de colores
+  Seesaw.ino          sube y baja
+  Calibration.ino     modos de calibración y de prueba de sensores
+docs/
+  reglas_del_reto.md  reglas y notas originales del equipo
+```
 
-    bash
+## Estado
 
-    git clone https://github.com/tu-usuario/candidates2024-robot.git
+El código pasa una revisión de sintaxis con `g++` usando versiones simuladas de las librerías. Todavía
+**no se ha compilado con el núcleo AVR ni se ha probado en el robot**, así que las ganancias y los umbrales
+(`KP_*`, `WALL_CM`, el color mínimo, etc.) se tienen que ajustar en la pista.
 
-    Instalar las Librerías Necesarias: Asegúrate de tener instaladas todas las librerías mencionadas en los requisitos de software. Puedes instalarlas desde el gestor de librerías del Arduino IDE.
-    Conectar Componentes: Conecta los motores, sensores y actuadores de acuerdo con el esquema de hardware proporcionado en la carpeta docs/.
-    Subir el Código al Arduino: Carga los archivos .ino en el Arduino desde el Arduino IDE.
+## Equipo
 
-4. Estructura del Proyecto
+**Daniel Alejandro García Montiel:** líder del equipo. Hizo la mecánica y la construcción del robot, el
+sensor de línea y el repositorio, y leyó el manual del reto para definir qué debía hacer cada parte.
 
-Este repositorio está organizado de la siguiente manera:
+## Registro de cambios
 
-plaintext
-
-candidates2024-robot/
-│
-├── TrackA.ino          # Código para la Pista A (Desafío de la Pelota)
-├── TrackB.ino          # Código para la Pista B (Seguimiento de Línea)
-├── TrackC.ino          # Código para la Pista C (Laberinto)
-├── Seesaw.ino          # Código para el sube y baja
-├── main.ino            # Código principal que coordina las pistas y el sube y baja
-
-Descripción de los Archivos Principales
-
-    TrackA.ino: Contiene la lógica de control para detectar la pelota azul y llevarla al final de la pista.
-    TrackB.ino: Controla los sensores infrarrojos para el seguimiento de la línea negra en la Pista B.
-    TrackC.ino: Incluye la lógica para la detección de colores en el laberinto y la navegación autónoma.
-    Seesaw.ino: Maneja la estabilidad y equilibrio del robot en la rampa del sube y baja.
-    main.ino: Coordinador general que ejecuta las pistas en el orden correspondiente.
-
-5. Contribuciones del Equipo
-
-Cada miembro del equipo debe documentar su trabajo en este apartado, indicando qué cambios o implementaciones realizó en el proyecto.
-
-[Daniel Alejandro Garcia Montiel A01253469]
-
-    Tareas principales:
-    Mecanica y construccion del robot.
-    Sensor de lineas Seguidor.
-    Cambios realizados:
-    Crear repositorio lineamientos, leer el manual del reto y estipular lo que se debe hacer en cada parte.
-
-[Nombre del Miembro 2]
-
-    Tareas principales:
-        Programación del seguimiento de línea en la Pista B.
-        Optimización del tiempo de respuesta de los sensores infrarrojos.
-    Cambios realizados:
-        Reducción de la velocidad del motor en las curvas para evitar salirse de la línea.
-        Corrección de errores en la detección de línea negra.
-
-[Nombre del Miembro 3]
-
-    Tareas principales:
-        Programación de la navegación en el laberinto (Pista C).
-        Implementación del sensor ultrasónico para evitar colisiones con paredes.
-    Cambios realizados:
-        Mejora en el algoritmo de detección de dead ends (casillas negras).
-        Ajuste de los tiempos de giro con encoders para mejorar la precisión en los movimientos.
-
-[Nombre del Miembro 4]
-
-    Tareas principales:
-        Implementación de la lógica de equilibrio para el sube y baja.
-        Uso del giroscopio para controlar la inclinación en la rampa.
-    Cambios realizados:
-        Ajuste de la velocidad del robot en la rampa para evitar volcaduras.
-        Mejoras en el manejo del equilibrio en el centro del sube y baja.
-
-        6. Registro de Cambios
-
-Mantén un historial de los cambios más importantes realizados en el proyecto.
-Versión 1.0 - [19/10/2024]
-
-    Configuración inicial del proyecto.
-    Implementación de las pistas A, B, y C.
-    Lineamientos y descripcion del reto division de labores.
-
-Versión 1.1 - [Fecha]
-
-    Optimización de los algoritmos de detección de color y seguimiento de línea.
-    Mejora en la precisión de los encoders para el control de motores.
+- **v1.0 (19/10/2024):** configuración inicial, reglas de cada pista y división de labores.
+- **v1.1:** lectura del giroscopio con calibración de offsets y lectura del sensor de línea.
+- **v2.0:** código completo, que incluye:
+  - las tres pistas y el sube y baja
+  - los modos de operación
+  - el lack of progress manual y automático
+  - la calibración de colores en la EEPROM
+  - el mapa y la navegación de la pista C
+  - el pinout para el Arduino Mega
