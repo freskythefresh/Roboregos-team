@@ -1,4 +1,13 @@
-# Robot autónomo para Candidates 2024 (RoBorregos)
+# Autonomous robot · RoBorregos Candidates 2024
+
+Arduino Mega robot that solves the three tracks and the seesaw of RoBorregos Candidates 2024 (Tec de Monterrey): color ball pickup, PD line following, a color maze mapped with BFS, and gyro-leveled seesaw balancing. Team lead.  
+*Robot autónomo en Arduino Mega para Candidates 2024: pelota por color, seguidor de línea, laberinto de colores con BFS y sube y baja.*
+
+[All projects: projects.dagm.mx](https://projects.dagm.mx) · [dagm.mx](https://dagm.mx) · Documentation below in Spanish.
+
+---
+
+## Robot autónomo para Candidates 2024 (RoBorregos)
 
 Código completo de un robot autónomo para la competencia **Candidates 2024** del equipo RoBorregos
 (Tecnológico de Monterrey). El robot resuelve tres pistas y un sube y baja, y cumple con las reglas de
