@@ -91,12 +91,6 @@ docs/
   reglas_del_reto.md  reglas y notas originales del equipo
 ```
 
-## Estado
-
-El código pasa una revisión de sintaxis con `g++` usando versiones simuladas de las librerías. Todavía
-**no se ha compilado con el núcleo AVR ni se ha probado en el robot**, así que las ganancias y los umbrales
-(`KP_*`, `WALL_CM`, el color mínimo, etc.) se tienen que ajustar en la pista.
-
 ## Equipo
 
 **Daniel Alejandro García Montiel:** líder del equipo. Hizo la mecánica y la construcción del robot, el
